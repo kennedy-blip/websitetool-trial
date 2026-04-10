@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Lens - Website Inspector</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(34, 211, 238, 0.14), transparent 26%),
+        radial-gradient(circle at 82% 12%, rgba(56, 189, 248, 0.12), transparent 24%),
+        radial-gradient(circle at 70% 88%, rgba(99, 102, 241, 0.14), transparent 28%),
+        #020617;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      width: 34rem;
+      height: 34rem;
+      border-radius: 9999px;
+      filter: blur(90px);
+      pointer-events: none;
+      opacity: 0.28;
+      z-index: -1;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      top: -10rem;
+      left: -8rem;
+      background: rgba(8, 145, 178, 0.36);
+    }
+
+    body::after {
+      right: -10rem;
+      bottom: -11rem;
+      background: rgba(79, 70, 229, 0.34);
+      animation-duration: 22s;
+    }
+
+    .hero-grid {
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 18% 22%, rgba(34, 211, 238, 0.18), transparent 22%),
+        radial-gradient(circle at 80% 28%, rgba(99, 102, 241, 0.14), transparent 22%);
+      background-size: 3rem 3rem, 3rem 3rem, auto, auto;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.96), rgba(0, 0, 0, 0.6));
+      opacity: 0.9;
+    }
+
+    .browser-art {
+      position: absolute;
+      inset: 6% 0 6% 8%;
+      border-radius: 2rem;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.84), rgba(2, 6, 23, 0.78)),
+        radial-gradient(circle at 30% 10%, rgba(34, 211, 238, 0.14), transparent 30%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.06),
+        0 30px 80px rgba(15, 23, 42, 0.55);
+      overflow: hidden;
+      backdrop-filter: blur(24px);
+    }
+
+    .browser-art::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0)),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04), transparent 12%, transparent 88%, rgba(255, 255, 255, 0.04));
+      pointer-events: none;
+    }
+
+    .browser-art::after {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 4rem;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.9), transparent);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.6);
+      animation: scan 3.6s linear infinite;
+      opacity: 0.8;
+    }
+
+    .browser-top {
+      height: 3.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0 1rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .browser-dot {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 9999px;
+    }
+
+    .browser-body {
+      display: grid;
+      gap: 0.7rem;
+      padding: 1rem;
+    }
+
+    .browser-line {
+      height: 0.72rem;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.2), rgba(148, 163, 184, 0.05));
+    }
+
+    .browser-line.faint {
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.12), rgba(148, 163, 184, 0.04));
+    }
+
+    .reveal {
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .glow-button {
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25), 0 12px 30px rgba(8, 145, 178, 0.22);
+    }
+
+    .glow-button:hover {
+      box-shadow: 0 0 0 1px rgba(103, 232, 249, 0.35), 0 16px 42px rgba(8, 145, 178, 0.28);
+    }
+
+    .soft-scroll::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    .soft-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.24);
+      border-radius: 9999px;
+    }
+
+    .soft-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+    }
+
+    @keyframes drift {
+      from {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      to {
+        transform: translate3d(1.5rem, 1rem, 0) scale(1.08);
+      }
+    }
+
+    @keyframes scan {
+      0% {
+        transform: translateY(-1.2rem);
+        opacity: 0;
+      }
+      18% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateY(24rem);
+        opacity: 0;
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="fixed inset-0 -z-20 hero-grid opacity-40"></div>
+
+  <main class="relative mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
+    <section class="relative min-h-[82vh] overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950/70 px-6 py-6 shadow-2xl shadow-cyan-950/20 backdrop-blur md:px-8 lg:px-10">
+      <div class="absolute inset-0 hero-grid"></div>
+      <div class="absolute right-0 top-0 hidden h-full w-[48%] lg:block">
+        <div class="browser-art">
+          <div class="browser-top">
+            <span class="browser-dot bg-rose-400/80"></span>
+            <span class="browser-dot bg-amber-300/80"></span>
+            <span class="browser-dot bg-emerald-400/80"></span>
+            <div class="ml-4 h-3 w-28 rounded-full bg-white/8"></div>
+          </div>
+          <div class="browser-body">
+            <div class="h-5 w-44 rounded-full bg-cyan-300/14"></div>
+            <div class="browser-line w-5/6"></div>
+            <div class="browser-line w-2/3"></div>
+            <div class="browser-line faint w-11/12"></div>
+            <div class="browser-line w-3/4"></div>
+            <div class="browser-line faint w-4/5"></div>
+            <div class="mt-3 grid grid-cols-2 gap-3">
+              <div class="h-20 rounded-2xl border border-white/8 bg-white/4"></div>
+              <div class="h-20 rounded-2xl border border-white/8 bg-white/4"></div>
+            </div>
+            <div class="browser-line mt-3 w-5/6"></div>
+            <div class="browser-line faint w-2/3"></div>
+            <div class="browser-line w-1/2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative grid min-h-[82vh] items-center gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
+        <div class="reveal max-w-2xl space-y-6">
+          <p class="text-xs uppercase tracking-[0.42em] text-cyan-300/80">Public website intelligence</p>
+          <div class="space-y-3">
+            <h1 class="text-5xl font-semibold tracking-tight text-white sm:text-6xl lg:text-7xl">Site Lens</h1>
+            <p class="max-w-xl text-lg leading-8 text-slate-300 sm:text-xl">
+              Paste a public website link and get a structured report on its title, metadata, visible features, public files, and trust signals.
+            </p>
+          </div>
+
+          <form id="inspectForm" class="space-y-4" autocomplete="off">
+            <label for="urlInput" class="sr-only">Website URL</label>
+            <div class="flex flex-col gap-3 sm:flex-row">
+              <input
+                id="urlInput"
+                name="url"
+                type="url"
+                inputmode="url"
+                autocomplete="url"
+                spellcheck="false"
+                placeholder="https://example.com"
+                class="h-14 w-full rounded-2xl border border-white/12 bg-slate-900/80 px-5 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/60 focus:ring-4 focus:ring-cyan-300/15"
+              >
+              <button
+                type="submit"
+                class="glow-button inline-flex h-14 items-center justify-center rounded-2xl bg-cyan-400 px-6 text-base font-semibold text-slate-950 transition hover:bg-cyan-300 active:scale-[0.99]"
+              >
+                Inspect site
+              </button>
+            </div>
+            <div class="flex flex-col gap-3 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+              <p>Public signals only. This tool does not determine legality or provide a security certification.</p>
+              <button type="button" id="sampleLink" class="text-left text-cyan-300 underline-offset-4 transition hover:text-cyan-200 hover:underline sm:text-right">
+                Try https://example.com
+              </button>
+            </div>
+          </form>
+
+          <div class="grid gap-3 text-sm text-slate-400 sm:grid-cols-2">
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">
+              Title, description, language, canonical URL, and social metadata
+            </div>
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">
+              Headings, links, forms, images, scripts, and platform hints
+            </div>
+          </div>
+        </div>
+
+        <div class="relative hidden lg:block">
+          <div class="overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900/55 p-6 shadow-2xl shadow-cyan-950/10 backdrop-blur-xl">
+            <div class="flex items-center justify-between border-b border-white/8 pb-4">
+              <div>
+                <p class="text-xs uppercase tracking-[0.35em] text-slate-500">Live preview</p>
+                <p class="mt-2 text-xl font-medium text-white">What the analyzer looks for</p>
+              </div>
+              <div class="rounded-full border border-cyan-300/20 bg-cyan-300/8 px-3 py-1 text-xs text-cyan-200">Scanning public web pages</div>
+            </div>
+            <div class="mt-5 grid gap-4 text-sm text-slate-300">
+              <div class="rounded-2xl border border-white/8 bg-slate-950/45 p-4">
+                <p class="text-slate-500">Identity</p>
+                <p class="mt-2">Title, site name, canonical domain, and page description</p>
+              </div>
+              <div class="rounded-2xl border border-white/8 bg-slate-950/45 p-4">
+                <p class="text-slate-500">Structure</p>
+                <p class="mt-2">Headings, links, forms, media, and navigation patterns</p>
+              </div>
+              <div class="rounded-2xl border border-white/8 bg-slate-950/45 p-4">
+                <p class="text-slate-500">Public trust files</p>
+                <p class="mt-2">robots.txt, sitemap.xml, security.txt, and manifest hints when available</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10 pb-6">
+      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-[0.38em] text-slate-500">Report</p>
+          <h2 class="mt-2 text-2xl font-semibold text-white sm:text-3xl">Inspection output</h2>
+        </div>
+        <div id="statusPill" class="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1 text-sm text-slate-400">Waiting for a URL</div>
+      </div>
+
+      <div id="loader" class="mb-6 hidden"></div>
+
+      <article id="report" class="soft-scroll overflow-hidden rounded-[2rem] border border-dashed border-white/10 bg-slate-950/40 p-6 text-slate-200 shadow-2xl shadow-slate-950/20 sm:p-8">
+        <div class="reveal grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div class="space-y-4">
+            <h3 class="text-2xl font-semibold text-white">Paste a link to begin.</h3>
+            <p class="max-w-2xl text-slate-400">
+              The report will highlight the page's visible identity, structure, public metadata, and trust-related signals so you can review the site faster.
+            </p>
+          </div>
+          <div class="grid gap-3 text-sm text-slate-400">
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">Page title, language, canonical URL, and social metadata</div>
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">Headings, links, forms, media, and likely site type</div>
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">robots.txt, sitemap.xml, security.txt, and manifest hints</div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('inspectForm');
+    const input = document.getElementById('urlInput');
+    const sampleLink = document.getElementById('sampleLink');
+    const report = document.getElementById('report');
+    const loader = document.getElementById('loader');
+    const statusPill = document.getElementById('statusPill');
+
+    const state = {
+      controller: null,
+      loaderTimer: null,
+      loaderTick: 0,
+    };
+
+    const loaderSteps = [
+      'Resolving the URL',
+      'Fetching the public page',
+      'Reading visible content',
+      'Checking public trust files'
+    ];
+
+    const siteTypeRules = [
+      { type: 'Storefront or ecommerce', tests: [/\bcheckout\b/i, /\bcart\b/i, /\badd to cart\b/i, /\bshop\b/i, /\bproduct\b/i] },
+      { type: 'Publication or blog', tests: [/\bblog\b/i, /\bnews\b/i, /\barticle\b/i, /\bjournal\b/i, /\bpost\b/i] },
+      { type: 'Documentation or developer portal', tests: [/\bdocs?\b/i, /\bapi\b/i, /\breference\b/i, /\bguides?\b/i, /\bdeveloper\b/i] },
+      { type: 'SaaS or web app', tests: [/\bdashboard\b/i, /\bworkspace\b/i, /\bapp\b/i, /\bsign in\b/i, /\blogin\b/i, /\baccount\b/i] },
+      { type: 'Community or forum', tests: [/\bforum\b/i, /\bcommunity\b/i, /\bdiscussion\b/i, /\bthread\b/i, /\breply\b/i] },
+      { type: 'Portfolio or agency', tests: [/\bportfolio\b/i, /\bagency\b/i, /\bstudio\b/i, /\bdesign\b/i, /\bcreative\b/i] },
+      { type: 'Education or research', tests: [/\beducation\b/i, /\buniversity\b/i, /\bcollege\b/i, /\bresearch\b/i, /\bacademic\b/i] },
+      { type: 'Government or public sector', tests: [/\bgov\b/i, /\bgovernment\b/i, /\bministry\b/i, /\bcity\b/i, /\bofficial\b/i] },
+    ];
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
+    function normalizeWhitespace(value) {
+      return String(value ?? '').replace(/\s+/g, ' ').trim();
+    }
+
+    function truncate(value, limit = 220) {
+      const text = normalizeWhitespace(value);
+      if (text.length <= limit) return text;
+      return `${text.slice(0, limit - 1).trim()}…`;
+    }
+
+    function firstSentence(value) {
+      const text = normalizeWhitespace(value);
+      if (!text) return '';
+      const sentenceMatch = text.match(/^(.{40,250}?[.!?])(\s|$)/);
+      if (sentenceMatch) return sentenceMatch[1].trim();
+      return truncate(text, 220);
+    }
+
+    function unique(values) {
+      return [...new Set(values.filter(Boolean))];
+    }
+
+    function normalizeUrl(raw) {
+      const inputValue = String(raw ?? '').trim().replace(/^<|>$/g, '');
+      if (!inputValue) throw new Error('Paste a website URL first.');
+
+      let candidate = inputValue;
+      if (!/^https?:\/\//i.test(candidate)) {
+        candidate = `https://${candidate}`;
+      }
+
+      const parsed = new URL(candidate);
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        throw new Error('Only http and https links are supported.');
+      }
+
+      return parsed.href;
+    }
+
+    function setStatus(text, tone = 'idle') {
+      const toneMap = {
+        idle: 'border-white/10 bg-white/5 text-slate-400',
+        good: 'border-emerald-400/20 bg-emerald-400/10 text-emerald-200',
+        warn: 'border-amber-400/20 bg-amber-400/10 text-amber-200',
+        bad: 'border-rose-400/20 bg-rose-400/10 text-rose-200',
+        info: 'border-cyan-400/20 bg-cyan-400/10 text-cyan-200'
+      };
+      statusPill.className = `inline-flex items-center rounded-full border px-3 py-1 text-sm ${toneMap[tone] || toneMap.idle}`;
+      statusPill.textContent = text;
+    }
+
+    function setLoader(currentIndex, progress, urlLabel) {
+      const percent = Math.max(0, Math.min(progress, 100));
+      const current = loaderSteps[Math.min(currentIndex, loaderSteps.length - 1)];
+      loader.innerHTML = `
+        <div class="reveal rounded-[1.6rem] border border-white/10 bg-slate-950/60 p-5 shadow-xl shadow-slate-950/20 backdrop-blur">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-[0.35em] text-cyan-300/70">Inspecting ${escapeHtml(urlLabel)}</p>
+              <p class="mt-2 text-base font-medium text-white">${escapeHtml(current)}</p>
+            </div>
+            <div class="text-sm text-slate-400">${percent}%</div>
+          </div>
+          <div class="mt-4 h-2 overflow-hidden rounded-full bg-white/6">
+            <div class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 transition-all duration-500" style="width:${percent}%"></div>
+          </div>
+          <div class="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            ${loaderSteps.map((step, index) => {
+              const active = index <= currentIndex;
+              return `<div class="rounded-2xl border px-3 py-2 ${active ? 'border-cyan-300/20 bg-cyan-300/10 text-cyan-100' : 'border-white/8 bg-white/4 text-slate-500'}">${active ? '✓ ' : ''}${escapeHtml(step)}</div>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function startLoader(urlLabel) {
+      if (state.loaderTimer) {
+        clearInterval(state.loaderTimer);
+        state.loaderTimer = null;
+      }
+      loader.classList.remove('hidden');
+      state.loaderTick = 0;
+      setLoader(0, 12, urlLabel);
+      state.loaderTimer = setInterval(() => {
+        state.loaderTick += 1;
+        const progress = Math.min(14 + state.loaderTick * 18, 86);
+        const index = Math.min(state.loaderTick, loaderSteps.length - 1);
+        setLoader(index, progress, urlLabel);
+      }, 850);
+    }
+
+    function stopLoader(finalTone = 'good', message = 'Analysis complete') {
+      if (state.loaderTimer) {
+        clearInterval(state.loaderTimer);
+        state.loaderTimer = null;
+      }
+      loader.classList.add('hidden');
+      setStatus(message, finalTone);
+    }
+
+    async function fetchText(url, options = {}, timeout = 12000) {
+      const controller = new AbortController();
+      const externalSignal = options.signal;
+      const id = setTimeout(() => controller.abort(), timeout);
+      const forwardAbort = () => controller.abort();
+      if (externalSignal) {
+        if (externalSignal.aborted) {
+          controller.abort();
+        } else {
+          externalSignal.addEventListener('abort', forwardAbort, { once: true });
+        }
+      }
+      try {
+        const { signal: _ignoredSignal, ...rest } = options;
+        const response = await fetch(url, {
+          ...rest,
+          signal: controller.signal,
+        });
+        const text = await response.text();
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`);
+        }
+        return text;
+      } finally {
+        clearTimeout(id);
+        if (externalSignal) {
+          externalSignal.removeEventListener('abort', forwardAbort);
+        }
+      }
+    }
+
+    async function fetchJson(url, options = {}, timeout = 12000) {
+      const text = await fetchText(url, options, timeout);
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { raw: text };
+      }
+    }
+
+    async function fetchReaderData(targetUrl, signal) {
+      if (targetUrl.includes('#')) {
+        const text = await fetchText('https://r.jina.ai/', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: `url=${encodeURIComponent(targetUrl)}`,
+          signal,
+        }, 16000);
+        try {
+          return JSON.parse(text);
+        } catch {
+          return { raw: text, url: targetUrl };
+        }
+      }
+
+      return fetchJson(`https://r.jina.ai/${targetUrl}`, { headers: { Accept: 'application/json' }, signal }, 16000);
+    }
+
+    function parseHtml(html, baseUrl) {
+      if (!html || !/<!doctype|<html/i.test(html)) return null;
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const title = normalizeWhitespace(doc.querySelector('title')?.textContent || '');
+
+      const getMeta = (...selectors) => {
+        for (const selector of selectors) {
+          const value = doc.querySelector(selector)?.getAttribute('content') || doc.querySelector(selector)?.getAttribute('value');
+          if (value) return normalizeWhitespace(value);
+        }
+        return '';
+      };
+
+      const canonicalHref = doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || '';
+      const manifestHref = doc.querySelector('link[rel="manifest"]')?.getAttribute('href') || '';
+      const canonical = canonicalHref ? new URL(canonicalHref, baseUrl).href : '';
+      const manifestUrl = manifestHref ? new URL(manifestHref, baseUrl).href : '';
+
+      const headings = Array.from(doc.querySelectorAll('h1, h2, h3, h4, h5, h6')).map((node) => ({
+        level: Number(node.tagName.slice(1)),
+        text: normalizeWhitespace(node.textContent),
+      })).filter((item) => item.text);
+
+      const links = Array.from(doc.querySelectorAll('a[href]')).map((node) => {
+        const href = node.getAttribute('href') || '';
+        let absolute = href;
+        try {
+          absolute = new URL(href, baseUrl).href;
+        } catch {
+          absolute = href;
+        }
+        return {
+          text: normalizeWhitespace(node.textContent),
+          href: absolute,
+          original: href,
+        };
+      });
+
+      const forms = Array.from(doc.querySelectorAll('form')).map((form) => ({
+        action: form.getAttribute('action') || '',
+        method: (form.getAttribute('method') || 'get').toLowerCase(),
+        inputs: form.querySelectorAll('input, textarea, select').length,
+      }));
+
+      const scripts = Array.from(doc.querySelectorAll('script')).map((node) => ({
+        src: node.getAttribute('src') || '',
+        type: node.getAttribute('type') || '',
+        text: normalizeWhitespace(node.textContent),
+      }));
+
+      const stylesheets = Array.from(doc.querySelectorAll('link[rel="stylesheet"]')).map((node) => node.getAttribute('href') || '');
+      const images = Array.from(doc.querySelectorAll('img')).map((node) => ({
+        src: node.getAttribute('src') || '',
+        alt: normalizeWhitespace(node.getAttribute('alt') || ''),
+      }));
+
+      const htmlText = normalizeWhitespace(doc.body?.innerText || doc.documentElement?.innerText || '');
+      const externalLinks = links.filter((link) => {
+        try {
+          return new URL(link.href, baseUrl).hostname !== new URL(baseUrl).hostname;
+        } catch {
+          return false;
+        }
+      });
+
+      const internalLinks = links.length - externalLinks.length;
+      const mixedContent = baseUrl.startsWith('https:') && /(?:src|href)=['"]http:\/\//i.test(html);
+      const generator = getMeta('meta[name="generator"]');
+      const description = getMeta('meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]');
+      const siteName = getMeta('meta[property="og:site_name"]') || title || new URL(baseUrl).hostname;
+      const robotsMeta = getMeta('meta[name="robots"]', 'meta[name="googlebot"]');
+      const ogType = getMeta('meta[property="og:type"]');
+      const themeColor = getMeta('meta[name="theme-color"]');
+      const lang = normalizeWhitespace(doc.documentElement?.lang || '');
+      const charset = doc.querySelector('meta[charset]')?.getAttribute('charset') || '';
+      const structuredDataCount = doc.querySelectorAll('script[type="application/ld+json"]').length;
+      const hasManifest = Boolean(manifestUrl);
+      const hasRss = Boolean(doc.querySelector('link[rel="alternate"][type*="rss"], link[rel="alternate"][type*="xml"]'));
+      const buttons = doc.querySelectorAll('button,[role="button"]').length;
+      const inputs = doc.querySelectorAll('input,textarea,select').length;
+      const videos = doc.querySelectorAll('video').length;
+      const audios = doc.querySelectorAll('audio').length;
+      const iframes = doc.querySelectorAll('iframe').length;
+      const icons = doc.querySelectorAll('link[rel~="icon"]').length;
+      const hreflang = doc.querySelectorAll('link[rel="alternate"][hreflang]').length;
+
+      return {
+        kind: 'html',
+        title,
+        description,
+        canonical,
+        manifestUrl,
+        siteName,
+        ogType,
+        robotsMeta,
+        generator,
+        themeColor,
+        lang,
+        charset,
+        mixedContent,
+        structuredDataCount,
+        hasManifest,
+        hasRss,
+        headings,
+        links,
+        externalLinks,
+        internalLinks,
+        forms,
+        scripts,
+        stylesheets,
+        images,
+        htmlText,
+        buttons,
+        inputs,
+        videos,
+        audios,
+        iframes,
+        icons,
+        hreflang,
+      };
+    }
+
+    function parseReaderContent(readerData) {
+      const content = normalizeWhitespace(readerData?.content || readerData?.raw || '');
+      const title = normalizeWhitespace(readerData?.title || '');
+      const lines = String(readerData?.content || readerData?.raw || '').split(/\r?\n/);
+      const headings = lines
+        .filter((line) => /^#{1,6}\s+/.test(line))
+        .slice(0, 12)
+        .map((line) => ({
+          level: line.match(/^#{1,6}/)?.[0].length || 2,
+          text: normalizeWhitespace(line.replace(/^#{1,6}\s+/, '')),
+        }))
+        .filter((item) => item.text);
+
+      const links = Array.from(String(readerData?.content || readerData?.raw || '').matchAll(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g)).map((match) => ({
+        text: normalizeWhitespace(match[1]),
+        href: match[2],
+      }));
+
+      return {
+        kind: 'reader',
+        title,
+        description: '',
+        canonical: readerData?.url || '',
+        manifestUrl: '',
+        siteName: title,
+        ogType: '',
+        robotsMeta: '',
+        generator: '',
+        themeColor: '',
+        lang: '',
+        charset: '',
+        mixedContent: false,
+        structuredDataCount: 0,
+        hasManifest: false,
+        hasRss: false,
+        headings,
+        links,
+        externalLinks: links,
+        internalLinks: 0,
+        forms: [],
+        scripts: [],
+        stylesheets: [],
+        images: [],
+        htmlText: content,
+        buttons: 0,
+        inputs: 0,
+        videos: 0,
+        audios: 0,
+        iframes: 0,
+        icons: 0,
+        hreflang: 0,
+      };
+    }
+
+    function collectTechHints(htmlInfo, readerText, baseUrl) {
+      const hints = [];
+      const htmlSource = normalizeWhitespace((htmlInfo?.generator || '') + ' ' + (htmlInfo?.siteName || '') + ' ' + (htmlInfo?.title || '') + ' ' + (readerText || '')).toLowerCase();
+      const scriptSources = (htmlInfo?.scripts || []).map((script) => (script.src || '').toLowerCase());
+      const stylesheetSources = (htmlInfo?.stylesheets || []).map((href) => String(href || '').toLowerCase());
+      const bodyText = normalizeWhitespace(htmlInfo?.htmlText || readerText || '').toLowerCase();
+      const combined = `${htmlSource} ${scriptSources.join(' ')} ${stylesheetSources.join(' ')} ${bodyText}`;
+
+      const add = (label, proof) => hints.push({ label, proof });
+
+      const checks = [
+        ['WordPress', [/wp-content|wp-includes|wordpress|woocommerce/i]],
+        ['Shopify', [/cdn\.shopify\.com|shopify/i]],
+        ['Next.js', [/__next|next\.js|nextjs/i]],
+        ['Nuxt', [/nuxt/i]],
+        ['React', [/react/i]],
+        ['Vue', [/vue/i]],
+        ['Angular', [/angular/i]],
+        ['Gatsby', [/gatsby/i]],
+        ['Webflow', [/webflow/i]],
+        ['Wix', [/wix/i]],
+        ['Squarespace', [/squarespace/i]],
+        ['Ghost', [/ghost/i]],
+        ['Drupal', [/drupal/i]],
+        ['Joomla', [/joomla/i]],
+        ['Magento', [/magento/i]],
+        ['Plausible analytics', [/plausible/i]],
+        ['Google Analytics / Tag Manager', [/googletagmanager|google-analytics|gtag\(/i]],
+        ['Hotjar', [/hotjar/i]],
+        ['Meta Pixel', [/facebook\.net|fbq\(/i]],
+        ['Segment', [/segment/i]],
+        ['Mixpanel', [/mixpanel/i]],
+        ['PWA manifest', [/manifest/i]],
+        ['RSS / feed', [/rss|atom|feed/i]],
+      ];
+
+      for (const [label, tests] of checks) {
+        if (tests.some((regex) => regex.test(combined))) {
+          add(label, 'Detected in public page markup or visible text');
+        }
+      }
+
+      if (/security\.txt/i.test(combined)) add('security.txt', 'Public security contact file advertised');
+      if (/privacy policy|terms of service|contact us|about us/i.test(combined)) add('Transparency pages', 'Privacy, terms, contact, or about links detected');
+      if (/search/i.test(combined) && (htmlInfo?.inputs || 0) > 0) add('Search capability', 'Search text and form controls detected');
+      if (htmlInfo?.images?.length) add('Images', `${htmlInfo.images.length} image${htmlInfo.images.length === 1 ? '' : 's'} found`);
+      if (htmlInfo?.forms?.length) add('Forms', `${htmlInfo.forms.length} form${htmlInfo.forms.length === 1 ? '' : 's'} found`);
+      if ((htmlInfo?.iframes || 0) > 0) add('Embeds / iframes', `${htmlInfo.iframes} iframe${htmlInfo.iframes === 1 ? '' : 's'} found`);
+      if ((htmlInfo?.videos || 0) > 0) add('Video content', `${htmlInfo.videos} video element${htmlInfo.videos === 1 ? '' : 's'} found`);
+      if ((htmlInfo?.audios || 0) > 0) add('Audio content', `${htmlInfo.audios} audio element${htmlInfo.audios === 1 ? '' : 's'} found`);
+
+      return unique(hints.map((hint) => `${hint.label}:::${hint.proof}`)).map((packed) => {
+        const [label, proof] = packed.split(':::');
+        return { label, proof };
+      });
+    }
+
+    function inferSiteType(text, featureSignals = []) {
+      const source = normalizeWhitespace(text + ' ' + featureSignals.map((item) => item.label).join(' '));
+      for (const rule of siteTypeRules) {
+        if (rule.tests.some((regex) => regex.test(source))) return rule.type;
+      }
+      return 'General website';
+    }
+
+    function detectFeatures(htmlInfo, readerText) {
+      const text = normalizeWhitespace((htmlInfo?.htmlText || '') + ' ' + (readerText || '')).toLowerCase();
+      const features = [];
+
+      const featureChecks = [
+        { label: 'Login / sign-in area', tests: [/\blogin\b/, /\bsign in\b/, /\blog in\b/, /\bregister\b/, /\baccount\b/] },
+        { label: 'Search interface', tests: [/\bsearch\b/, /input\[type=['"]search['"]\]/i], proof: htmlInfo?.inputs ? 'Search-related text or input controls detected' : 'Search keyword detected' },
+        { label: 'Ecommerce flow', tests: [/\bcheckout\b/, /\bcart\b/, /\bproduct\b/, /\bbuy now\b/, /\border\b/] },
+        { label: 'Newsletter / subscription', tests: [/\bnewsletter\b/, /\bsubscribe\b/, /\bsign up\b/] },
+        { label: 'Contact / support', tests: [/\bcontact\b/, /\bsupport\b/, /\bhelp\b/, /\bfaq\b/] },
+        { label: 'Blog / articles', tests: [/\bblog\b/, /\barticle\b/, /\bnews\b/, /\bpost\b/] },
+        { label: 'Documentation', tests: [/\bdocs?\b/, /\bapi\b/, /\bguides?\b/, /\breference\b/] },
+        { label: 'Account management', tests: [/\bdashboard\b/, /\bprofile\b/, /\bsettings\b/, /\baccount\b/] },
+        { label: 'Community content', tests: [/\bforum\b/, /\bcommunity\b/, /\bdiscussion\b/, /\bcomments?\b/] },
+        { label: 'Media content', tests: [/\bvideo\b/, /\baudio\b/, /\bgallery\b/, /\bpodcast\b/] },
+        { label: 'Downloads', tests: [/\bdownload\b/, /\bpdf\b/, /\bwhitepaper\b/, /\bzip\b/] },
+      ];
+
+      for (const item of featureChecks) {
+        if (item.tests.some((regex) => regex.test(text))) {
+          features.push({
+            label: item.label,
+            proof: item.proof || 'Keyword or structural pattern detected in the page content',
+          });
+        }
+      }
+
+      if ((htmlInfo?.forms || []).some((form) => form.inputs > 0)) {
+        features.push({ label: 'Interactive forms', proof: `${htmlInfo.forms.length} form${htmlInfo.forms.length === 1 ? '' : 's'} with fields found` });
+      }
+
+      if ((htmlInfo?.images || []).length) {
+        features.push({ label: 'Visual assets', proof: `${htmlInfo.images.length} image${htmlInfo.images.length === 1 ? '' : 's'} found` });
+      }
+
+      if ((htmlInfo?.iframes || 0) > 0) {
+        features.push({ label: 'Embedded content', proof: `${htmlInfo.iframes} iframe${htmlInfo.iframes === 1 ? '' : 's'} found` });
+      }
+
+      return unique(features.map((feature) => `${feature.label}:::${feature.proof}`)).map((packed) => {
+        const [label, proof] = packed.split(':::');
+        return { label, proof };
+      });
+    }
+
+    function extractPublicFiles(rootUrl, htmlInfo, robotsText, securityText, sitemapText, manifestText) {
+      const files = [];
+      const pushFile = (label, status, detail) => files.push({ label, status, detail });
+
+      pushFile('robots.txt', robotsText ? 'Found' : 'Not found', robotsText ? truncate(robotsText, 120) : 'No public file returned');
+      pushFile('sitemap.xml', sitemapText ? 'Found' : 'Not found', sitemapText ? truncate(sitemapText, 120) : 'No public file returned');
+      pushFile('security.txt', securityText ? 'Found' : 'Not found', securityText ? truncate(securityText, 120) : 'No public file returned');
+
+      if (htmlInfo?.hasManifest || manifestText) {
+        pushFile('manifest', 'Found', manifestText ? truncate(manifestText, 120) : 'Manifest link advertised in the page');
+      } else {
+        pushFile('manifest', 'Not found', 'No manifest link detected');
+      }
+
+      const feedLink = htmlInfo?.hasRss;
+      if (feedLink) {
+        pushFile('feed', 'Found', 'RSS or Atom feed link advertised in the page');
+      }
+
+      return files;
+    }
+
+    function computeTrustScore(data) {
+      let score = 42;
+      const signals = [];
+
+      if (data.url.startsWith('https:')) {
+        score += 18;
+        signals.push({ label: 'HTTPS enabled', tone: 'good', proof: 'The inspected URL uses an encrypted transport' });
+      } else {
+        score -= 10;
+        signals.push({ label: 'Plain HTTP link', tone: 'warn', proof: 'The inspected URL does not use HTTPS' });
+      }
+
+      if (data.canonical && new URL(data.canonical).hostname === new URL(data.url).hostname) {
+        score += 8;
+        signals.push({ label: 'Canonical host matches the inspected host', tone: 'good', proof: 'The canonical URL points back to the same hostname' });
+      }
+
+      if (data.description) {
+        score += 6;
+        signals.push({ label: 'Meta description present', tone: 'good', proof: 'The page exposes a description for search and sharing' });
+      }
+
+      if (data.structuredDataCount > 0) {
+        score += 6;
+        signals.push({ label: 'Structured data present', tone: 'good', proof: 'JSON-LD or other schema markup is exposed publicly' });
+      }
+
+      if (data.publicFiles.some((file) => file.label === 'robots.txt' && file.status === 'Found')) {
+        score += 4;
+        signals.push({ label: 'robots.txt available', tone: 'good', proof: 'The site exposes a public crawling policy file' });
+      }
+
+      if (data.publicFiles.some((file) => file.label === 'sitemap.xml' && file.status === 'Found')) {
+        score += 4;
+        signals.push({ label: 'sitemap.xml available', tone: 'good', proof: 'The site exposes a public URL map' });
+      }
+
+      if (data.publicFiles.some((file) => file.label === 'security.txt' && file.status === 'Found')) {
+        score += 5;
+        signals.push({ label: 'security.txt available', tone: 'good', proof: 'A public security contact file is available' });
+      }
+
+      if (data.publicFiles.some((file) => file.label === 'manifest' && file.status === 'Found')) {
+        score += 3;
+        signals.push({ label: 'Web app manifest available', tone: 'good', proof: 'The page advertises a manifest for install or app behavior' });
+      }
+
+      if (/privacy policy|terms|contact|about/i.test(data.textBlob)) {
+        score += 5;
+        signals.push({ label: 'Transparency pages detected', tone: 'good', proof: 'The page mentions privacy, terms, contact, or about content' });
+      }
+
+      if (data.mixedContent) {
+        score -= 12;
+        signals.push({ label: 'Mixed content references detected', tone: 'warn', proof: 'The HTML references insecure assets on a secure page' });
+      }
+
+      if (data.linksCount === 0 && data.imagesCount === 0 && data.formsCount === 0) {
+        score -= 5;
+        signals.push({ label: 'Very sparse public page', tone: 'warn', proof: 'The page exposed almost no structural elements to inspect' });
+      }
+
+      if (/login|sign in|register|checkout|payment|subscribe/i.test(data.textBlob)) {
+        score -= 3;
+        signals.push({ label: 'Login, checkout, or payment flow present', tone: 'warn', proof: 'The site includes gating or transactional flows that deserve review' });
+      }
+
+      score = Math.max(0, Math.min(100, score));
+
+      let verdict = 'Needs review';
+      let verdictTone = 'warn';
+      if (score >= 75) {
+        verdict = 'Strong public signals';
+        verdictTone = 'good';
+      } else if (score >= 55) {
+        verdict = 'Mixed public signals';
+        verdictTone = 'info';
+      }
+
+      return { score, verdict, verdictTone, signals };
+    }
+
+    function buildSummary(data) {
+      const sections = [];
+      if (data.description) sections.push(data.description);
+      if (data.contentSummary && data.contentSummary !== data.description) sections.push(data.contentSummary);
+      if (data.siteType) sections.push(`This looks like a ${data.siteType.toLowerCase()}.`);
+      return firstSentence(sections.join(' '));
+    }
+
+    function makePlainReport(data) {
+      const lines = [
+        `Site Lens report`,
+        `URL: ${data.url}`,
+        `Final URL: ${data.finalUrl || data.url}`,
+        `Title: ${data.title || 'N/A'}`,
+        `Summary: ${data.summary || 'N/A'}`,
+        `Type: ${data.siteType}`,
+        `Word count: ${data.wordCount}`,
+        `Reading time: ${data.readingTime} min`,
+        `Headings: ${data.headings.length}`,
+        `Links: ${data.linksCount}`,
+        `Forms: ${data.formsCount}`,
+        `Images: ${data.imagesCount}`,
+        `Scripts: ${data.scriptsCount}`,
+        `Trust score: ${data.trust.score}/100 (${data.trust.verdict})`,
+        `Note: This is a public-signal review, not a legal or security verdict.`
+      ];
+      return lines.join('\n');
+    }
+
+    function renderEmpty(message = 'Paste a link to begin.') {
+      report.innerHTML = `
+        <div class="reveal grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div class="space-y-4">
+            <h3 class="text-2xl font-semibold text-white">${escapeHtml(message)}</h3>
+            <p class="max-w-2xl text-slate-400">
+              The report will highlight the page's visible identity, structure, public metadata, and trust-related signals so you can review the site faster.
+            </p>
+          </div>
+          <div class="grid gap-3 text-sm text-slate-400">
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">Page title, language, canonical URL, and social metadata</div>
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">Headings, links, forms, media, and likely site type</div>
+            <div class="rounded-2xl border border-white/8 bg-white/4 p-4">robots.txt, sitemap.xml, security.txt, and manifest hints</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderError(message) {
+      report.innerHTML = `
+        <div class="reveal space-y-4 rounded-[1.5rem] border border-rose-400/15 bg-rose-400/8 p-5 text-rose-100">
+          <h3 class="text-xl font-semibold">Could not inspect this link.</h3>
+          <p class="text-rose-100/80">${escapeHtml(message)}</p>
+          <p class="text-sm text-rose-100/70">Try a public https URL, or paste another page such as https://example.com.</p>
+        </div>
+      `;
+      setStatus('Inspection failed', 'bad');
+    }
+
+    function renderReport(data) {
+      const title = escapeHtml(data.title || data.siteName || new URL(data.url).hostname);
+      const summary = escapeHtml(data.summary || 'No clear summary was available from the public page content.');
+      const finalUrl = escapeHtml(data.finalUrl || data.url);
+      const openUrl = data.finalUrl || data.url;
+      const score = data.trust.score;
+      const scoreTone = data.trust.verdictTone;
+      const scoreClass = scoreTone === 'good'
+        ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-200'
+        : scoreTone === 'info'
+          ? 'border-cyan-400/20 bg-cyan-400/10 text-cyan-200'
+          : 'border-amber-400/20 bg-amber-400/10 text-amber-200';
+      const scoreLabel = `${data.trust.verdict} - ${score}/100`;
+
+      const overviewRows = [
+        ['URL', finalUrl],
+        ['Site type', data.siteType],
+        ['Language', data.lang || 'Not declared'],
+        ['Canonical', data.canonical || 'Not declared'],
+        ['Description', data.description || 'Not declared'],
+        ['Reading time', `${data.readingTime} min`],
+        ['Word count', data.wordCount.toLocaleString()],
+        ['Headings', `${data.headings.length}`],
+        ['Links', `${data.linksCount}`],
+        ['Forms', `${data.formsCount}`],
+        ['Images', `${data.imagesCount}`],
+        ['Scripts', `${data.scriptsCount}`],
+      ];
+
+      const trustItems = data.trust.signals.length
+        ? data.trust.signals
+        : [{ label: 'No major public trust signals were found', tone: 'warn' }];
+
+      const featureItems = data.features.length
+        ? data.features
+        : [{ label: 'No strong feature signals detected', proof: 'The page is sparse or content was limited by fetch restrictions.' }];
+
+      const techItems = data.techHints.length
+        ? data.techHints
+        : [{ label: 'No reliable technology fingerprint', proof: 'The public page did not expose enough markers to identify a stack.' }];
+
+      const publicFilesHtml = data.publicFiles.map((file) => {
+        const tone = file.status === 'Found' ? 'text-emerald-200' : 'text-slate-500';
+        return `
+          <div class="flex flex-col gap-1 rounded-2xl border border-white/8 bg-white/4 p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div>
+              <div class="font-medium text-white">${escapeHtml(file.label)}</div>
+              <div class="mt-1 text-sm text-slate-400">${escapeHtml(file.detail)}</div>
+            </div>
+            <div class="shrink-0 text-sm ${tone}">${escapeHtml(file.status)}</div>
+          </div>
+        `;
+      }).join('');
+
+      const headingsHtml = data.headings.length
+        ? data.headings.slice(0, 10).map((heading) => `
+          <div class="flex gap-3 rounded-2xl border border-white/8 bg-white/4 p-4">
+            <div class="min-w-10 text-sm text-cyan-200">H${heading.level}</div>
+            <div class="text-sm text-slate-200">${escapeHtml(heading.text)}</div>
+          </div>
+        `).join('')
+        : '<div class="rounded-2xl border border-white/8 bg-white/4 p-4 text-sm text-slate-400">No headings were exposed in the fetched content.</div>';
+
+      const linksPreview = data.links.slice(0, 8).map((link) => `
+        <div class="rounded-2xl border border-white/8 bg-white/4 p-4 text-sm">
+          <div class="font-medium text-white">${escapeHtml(link.text || link.href)}</div>
+          <div class="mt-1 break-all text-slate-400">${escapeHtml(link.href)}</div>
+        </div>
+      `).join('');
+
+      const imagesPreview = data.images.slice(0, 8).map((image) => `
+        <div class="rounded-2xl border border-white/8 bg-white/4 p-4 text-sm">
+          <div class="font-medium text-white">${escapeHtml(image.alt || 'Untitled image')}</div>
+          <div class="mt-1 break-all text-slate-400">${escapeHtml(image.src || 'No source available')}</div>
+        </div>
+      `).join('');
+
+      const contentExcerpt = escapeHtml(truncate(data.readerContent || data.textBlob || '', 1600) || 'No public content excerpt could be extracted.');
+      const rawSnapshot = escapeHtml(JSON.stringify({
+        url: data.url,
+        finalUrl: data.finalUrl,
+        title: data.title,
+        siteType: data.siteType,
+        summary: data.summary,
+        trustScore: data.trust.score,
+        trustVerdict: data.trust.verdict,
+        features: data.features,
+        techHints: data.techHints,
+        publicFiles: data.publicFiles,
+      }, null, 2));
+
+      report.innerHTML = `
+        <div class="reveal space-y-8">
+          <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div class="max-w-3xl space-y-3">
+              <p class="text-xs uppercase tracking-[0.35em] text-cyan-300/75">Analysis ready</p>
+              <h3 class="text-3xl font-semibold text-white sm:text-4xl">${title}</h3>
+              <p class="text-base leading-7 text-slate-400">${summary}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center rounded-full border px-3 py-1 text-sm ${scoreClass}">${escapeHtml(scoreLabel)}</span>
+              <a href="${escapeHtml(openUrl)}" target="_blank" rel="noreferrer" class="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white transition hover:border-cyan-300/30 hover:bg-cyan-300/10">Open site</a>
+              <button type="button" data-copy-report class="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-white transition hover:border-cyan-300/30 hover:bg-cyan-300/10">Copy report</button>
+            </div>
+          </div>
+
+          <div class="grid gap-6 xl:grid-cols-[1fr_0.9fr]">
+            <section class="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
+              <div class="flex items-center justify-between gap-3">
+                <h4 class="text-lg font-semibold text-white">Overview</h4>
+                <span class="text-sm text-slate-500">Identity and metadata</span>
+              </div>
+              <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+                ${overviewRows.map(([label, value]) => `
+                  <div class="rounded-2xl border border-white/8 bg-slate-950/40 p-4">
+                    <dt class="text-xs uppercase tracking-[0.28em] text-slate-500">${escapeHtml(label)}</dt>
+                    <dd class="mt-2 break-words text-sm text-slate-100">${escapeHtml(value || 'Not declared')}</dd>
+                  </div>
+                `).join('')}
+              </dl>
+            </section>
+
+            <section class="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
+              <div class="flex items-center justify-between gap-3">
+                <h4 class="text-lg font-semibold text-white">Trust and origin signals</h4>
+                <span class="text-sm text-slate-500">Public review only</span>
+              </div>
+              <div class="mt-4 space-y-3">
+                <div class="rounded-2xl border border-white/8 bg-slate-950/40 p-4">
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <p class="text-sm text-slate-400">Confidence score</p>
+                      <p class="mt-1 text-2xl font-semibold text-white">${score}/100</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-sm text-slate-400">Verdict</p>
+                      <p class="mt-1 text-sm font-medium ${scoreTone === 'good' ? 'text-emerald-200' : scoreTone === 'info' ? 'text-cyan-200' : 'text-amber-200'}">${escapeHtml(data.trust.verdict)}</p>
+                    </div>
+                  </div>
+                  <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/5">
+                    <div class="h-full rounded-full ${scoreTone === 'good' ? 'bg-emerald-400' : scoreTone === 'info' ? 'bg-cyan-400' : 'bg-amber-400'}" style="width:${score}%"></div>
+                  </div>
+                </div>
+                <div class="grid gap-3">
+                  ${trustItems.map((item) => `
+                    <div class="rounded-2xl border border-white/8 bg-slate-950/35 p-4 text-sm ${item.tone === 'good' ? 'text-emerald-100' : item.tone === 'bad' ? 'text-rose-100' : item.tone === 'warn' ? 'text-amber-100' : 'text-slate-200'}">
+                      <div class="font-medium text-white">${escapeHtml(item.label)}</div>
+                      <div class="mt-1 text-slate-400">${escapeHtml(item.proof || 'Public signal')}</div>
+                    </div>
+                  `).join('')}
+                </div>
+                <p class="text-sm leading-6 text-slate-500">This score is a heuristic based on public signals such as HTTPS, metadata, transparency pages, and trust files. It is not a legal finding.</p>
+              </div>
+            </section>
+          </div>
+
+          <section class="space-y-4 border-t border-white/8 pt-2">
+            <div class="flex items-center justify-between gap-3">
+              <h4 class="text-lg font-semibold text-white">Feature signals</h4>
+              <span class="text-sm text-slate-500">What the site seems to offer</span>
+            </div>
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              ${featureItems.map((item) => `
+                <div class="rounded-2xl border border-white/8 bg-white/4 p-4">
+                  <div class="font-medium text-white">${escapeHtml(item.label)}</div>
+                  <div class="mt-1 text-sm text-slate-400">${escapeHtml(item.proof)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <section class="space-y-4 border-t border-white/8 pt-2">
+            <div class="flex items-center justify-between gap-3">
+              <h4 class="text-lg font-semibold text-white">Technology hints</h4>
+              <span class="text-sm text-slate-500">Best-effort fingerprinting</span>
+            </div>
+            <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              ${techItems.map((item) => `
+                <div class="rounded-2xl border border-white/8 bg-white/4 p-4">
+                  <div class="font-medium text-white">${escapeHtml(item.label)}</div>
+                  <div class="mt-1 text-sm text-slate-400">${escapeHtml(item.proof)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <section class="space-y-4 border-t border-white/8 pt-2">
+            <div class="flex items-center justify-between gap-3">
+              <h4 class="text-lg font-semibold text-white">Public files and platform surfaces</h4>
+              <span class="text-sm text-slate-500">robots, sitemap, security, manifest</span>
+            </div>
+            <div class="grid gap-3 md:grid-cols-2">
+              ${publicFilesHtml}
+            </div>
+          </section>
+
+          <section class="space-y-4 border-t border-white/8 pt-2">
+            <div class="flex items-center justify-between gap-3">
+              <h4 class="text-lg font-semibold text-white">Structure</h4>
+              <span class="text-sm text-slate-500">Headings, links, images, forms</span>
+            </div>
+            <div class="grid gap-4 xl:grid-cols-2">
+              <div class="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
+                <p class="text-sm text-slate-400">Headings</p>
+                <div class="mt-4 grid gap-3">
+                  ${headingsHtml}
+                </div>
+              </div>
+              <div class="space-y-4">
+                <div class="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
+                  <div class="flex items-center justify-between gap-3">
+                    <h5 class="font-medium text-white">Links sampled</h5>
+                    <span class="text-sm text-slate-500">${data.links.length} total</span>
+                  </div>
+                  <div class="mt-4 grid gap-3">
+                    ${linksPreview || '<div class="rounded-2xl border border-white/8 bg-slate-950/40 p-4 text-sm text-slate-400">No links were exposed in the fetched content.</div>'}
+                  </div>
+                </div>
+                <div class="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
+                  <div class="flex items-center justify-between gap-3">
+                    <h5 class="font-medium text-white">Images sampled</h5>
+                    <span class="text-sm text-slate-500">${data.images.length} total</span>
+                  </div>
+                  <div class="mt-4 grid gap-3">
+                    ${imagesPreview || '<div class="rounded-2xl border border-white/8 bg-slate-950/40 p-4 text-sm text-slate-400">No images were exposed in the fetched content.</div>'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="space-y-4 border-t border-white/8 pt-2">
+            <div class="flex items-center justify-between gap-3">
+              <h4 class="text-lg font-semibold text-white">Content excerpt</h4>
+              <span class="text-sm text-slate-500">Reader and DOM summary</span>
+            </div>
+            <div class="rounded-[1.5rem] border border-white/8 bg-slate-950/50 p-5 text-sm leading-7 text-slate-300">
+              ${contentExcerpt}
+            </div>
+          </section>
+
+          <details class="rounded-[1.5rem] border border-white/8 bg-white/4 p-5">
+            <summary class="cursor-pointer text-sm font-medium text-white">View raw extraction snapshot</summary>
+            <pre class="soft-scroll mt-4 max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-2xl border border-white/8 bg-slate-950/55 p-4 text-xs leading-6 text-slate-300">${rawSnapshot}</pre>
+          </details>
+        </div>
+      `;
+
+      report.querySelector('[data-copy-report]')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(makePlainReport(data));
+          setStatus('Report copied', 'good');
+        } catch {
+          setStatus('Copy failed', 'warn');
+        }
+      });
+    }
+
+    async function inspectUrl(rawUrl) {
+      const normalized = normalizeUrl(rawUrl);
+      const url = new URL(normalized);
+
+      if (state.controller) {
+        state.controller.abort();
+      }
+
+      const controller = new AbortController();
+      state.controller = controller;
+      const signal = controller.signal;
+
+      startLoader(url.hostname);
+      setStatus('Inspecting...', 'info');
+      report.setAttribute('aria-busy', 'true');
+
+      try {
+        const rootUrl = `${url.protocol}//${url.host}`;
+        const proxyPageUrl = `https://corsproxy.io/?url=${encodeURIComponent(normalized)}`;
+
+        const tasks = [
+          fetchText(proxyPageUrl, { signal }, 15000).catch(() => ''),
+          fetchReaderData(normalized, signal).catch(() => null),
+          fetchText(`https://corsproxy.io/?url=${encodeURIComponent(`${rootUrl}/robots.txt`)}`, { signal }, 12000).catch(() => ''),
+          fetchText(`https://corsproxy.io/?url=${encodeURIComponent(`${rootUrl}/.well-known/security.txt`)}`, { signal }, 12000).catch(() => ''),
+          fetchText(`https://corsproxy.io/?url=${encodeURIComponent(`${rootUrl}/sitemap.xml`)}`, { signal }, 12000).catch(() => ''),
+        ];
+
+        const [htmlText, readerData, robotsText, securityText, sitemapText] = await Promise.all(tasks);
+
+        if (signal.aborted) return;
+
+        const htmlInfo = parseHtml(htmlText, normalized);
+        const readerInfo = readerData ? parseReaderContent(readerData) : null;
+
+        const baseInfo = htmlInfo || readerInfo;
+        if (!baseInfo) {
+          throw new Error('The page could not be fetched through the public proxies.');
+        }
+
+        let manifestText = '';
+        let finalManifestUrl = '';
+        if (htmlInfo?.manifestUrl) {
+          finalManifestUrl = htmlInfo.manifestUrl;
+          manifestText = await fetchText(`https://corsproxy.io/?url=${encodeURIComponent(htmlInfo.manifestUrl)}`, { signal }, 12000).catch(() => '');
+        }
+
+        const headings = htmlInfo?.headings?.length ? htmlInfo.headings : (readerInfo?.headings || []);
+        const links = htmlInfo?.links?.length ? htmlInfo.links : (readerInfo?.links || []);
+        const images = htmlInfo?.images || [];
+        const forms = htmlInfo?.forms || [];
+        const textBlob = normalizeWhitespace((htmlInfo?.htmlText || '') + ' ' + (readerData?.content || readerData?.raw || ''));
+        const readerContent = normalizeWhitespace(readerData?.content || readerData?.raw || '');
+        const contentSummary = firstSentence((htmlInfo?.description || '') + ' ' + readerContent);
+
+        const publicFiles = extractPublicFiles(rootUrl, htmlInfo, robotsText, securityText, sitemapText, manifestText || finalManifestUrl);
+        const techHints = collectTechHints(htmlInfo, readerContent, normalized);
+        const features = detectFeatures(htmlInfo, readerContent);
+        const siteType = inferSiteType(`${textBlob} ${htmlInfo?.title || ''} ${htmlInfo?.description || ''}`, features);
+
+        const reportData = {
+          url: normalized,
+          finalUrl: readerData?.url || normalized,
+          title: htmlInfo?.title || readerData?.title || new URL(normalized).hostname,
+          description: htmlInfo?.description || '',
+          siteName: htmlInfo?.siteName || readerData?.title || new URL(normalized).hostname,
+          canonical: htmlInfo?.canonical || '',
+          manifestUrl: htmlInfo?.manifestUrl || '',
+          lang: htmlInfo?.lang || '',
+          siteType,
+          summary: buildSummary({
+            description: htmlInfo?.description || '',
+            contentSummary,
+            siteType,
+          }),
+          wordCount: Math.max(1, Math.round((textBlob.split(/\s+/).filter(Boolean).length || readerContent.split(/\s+/).filter(Boolean).length || 0))),
+          readingTime: Math.max(1, Math.ceil((textBlob.split(/\s+/).filter(Boolean).length || readerContent.split(/\s+/).filter(Boolean).length || 1) / 220)),
+          headings,
+          links,
+          images,
+          forms,
+          scriptsCount: htmlInfo?.scripts?.length || 0,
+          imagesCount: images.length,
+          linksCount: links.length,
+          formsCount: forms.length,
+          structuredDataCount: htmlInfo?.structuredDataCount || 0,
+          mixedContent: Boolean(htmlInfo?.mixedContent),
+          textBlob,
+          readerContent,
+          techHints,
+          features,
+          publicFiles,
+          trust: null,
+        };
+
+        reportData.trust = computeTrustScore(reportData);
+
+        renderReport(reportData);
+        report.removeAttribute('aria-busy');
+        stopLoader(reportData.trust.verdictTone, `Analysis complete - ${reportData.trust.verdict}`);
+
+        requestAnimationFrame(() => {
+          report.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      } catch (error) {
+        if (signal.aborted) return;
+        report.removeAttribute('aria-busy');
+        stopLoader('bad', 'Inspection failed');
+        renderError(error instanceof Error ? error.message : 'Unexpected error while inspecting the page.');
+      } finally {
+        if (state.controller === controller) {
+          state.controller = null;
+        }
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = input.value.trim();
+      if (!value) {
+        renderError('Paste a public website URL first.');
+        return;
+      }
+
+      inspectUrl(value);
+    });
+
+    sampleLink.addEventListener('click', () => {
+      input.value = 'https://example.com';
+      inspectUrl(input.value);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        input.value = '';
+      }
+    });
+
+    renderEmpty();
+    setStatus('Waiting for a URL', 'idle');
+  </script>
+</body>
+</html>
